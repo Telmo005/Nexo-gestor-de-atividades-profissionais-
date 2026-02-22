@@ -1,0 +1,8 @@
+
+{
+  "name": "Gestor de Atividades Profissionais",
+  "description": "Uma aplicação moderna para gerir atividades de serviço, categorizadas por estado, com auxílio de Inteligência Artificial para otimização de fluxo de trabalho.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}
