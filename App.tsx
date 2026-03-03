@@ -56,6 +56,7 @@ const App: React.FC = () => {
   const [userFilter, setUserFilter] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [isInitializing, setIsInitializing] = useState(true);
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   // Modals
@@ -799,6 +800,11 @@ const App: React.FC = () => {
     }
   };
 
+  const handleProjectClick = (projectId: string) => {
+    setSelectedProjectId(projectId);
+    setView('kanban'); // Navigate to Kanban to see activities
+  };
+
   const handleDeleteProject = async (id: string) => {
     const project = projects.find(p => p.id === id);
     if (confirm(`Eliminar o projecto "${project?.name}" e todas as suas actividades permanentemente?`)) {
@@ -929,13 +935,15 @@ const App: React.FC = () => {
 
       if (!matchesSearch) return false;
 
+      if (selectedProjectId && t.projectId !== selectedProjectId) return false;
+
       if (userFilter === 'unassigned') {
         return !t.assigneeId && !t.ownerId;
       }
 
       return !userFilter || t.assigneeId === userFilter || t.ownerId === userFilter;
     });
-  }, [tasks, userFilter, searchQuery]);
+  }, [tasks, userFilter, searchQuery, selectedProjectId]);
 
   const boardTasks = useMemo(() => {
     return tasks.filter(t => {
@@ -944,37 +952,42 @@ const App: React.FC = () => {
 
       if (!matchesSearch) return false;
 
+      if (selectedProjectId && t.projectId !== selectedProjectId) return false;
+
       if (userFilter === 'unassigned') {
         return !t.assigneeId && !t.ownerId;
       }
 
       return !userFilter || t.assigneeId === userFilter || t.ownerId === userFilter;
     });
-  }, [tasks, userFilter, searchQuery]);
+  }, [tasks, userFilter, searchQuery, selectedProjectId]);
 
   const filteredRequirements = useMemo(() => {
     return requirements.filter(r =>
       (r.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
         r.description.toLowerCase().includes(searchQuery.toLowerCase())) &&
+      (!selectedProjectId || r.projectId === selectedProjectId) &&
       (!userFilter || r.ownerId === userFilter || tasks.some(t => t.requirementId === r.id && (t.assigneeId === userFilter || t.ownerId === userFilter)))
     );
-  }, [requirements, userFilter, searchQuery, tasks]);
+  }, [requirements, userFilter, searchQuery, tasks, selectedProjectId]);
 
   const filteredTestCases = useMemo(() => {
     return testCases.filter(tc =>
       (tc.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
         tc.description.toLowerCase().includes(searchQuery.toLowerCase())) &&
+      (!selectedProjectId || tc.projectId === selectedProjectId) &&
       (!userFilter || tc.ownerId === userFilter || tasks.some(t => t.testCaseId === tc.id && (t.assigneeId === userFilter || t.ownerId === userFilter)))
     );
-  }, [testCases, userFilter, searchQuery, tasks]);
+  }, [testCases, userFilter, searchQuery, tasks, selectedProjectId]);
 
   const filteredRisks = useMemo(() => {
     return risks.filter(rk =>
       (rk.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
         rk.description.toLowerCase().includes(searchQuery.toLowerCase())) &&
+      (!selectedProjectId || rk.projectId === selectedProjectId) &&
       (!userFilter || rk.ownerId === userFilter || tasks.some(t => t.riskId === rk.id && (t.assigneeId === userFilter || t.ownerId === userFilter)))
     );
-  }, [risks, userFilter, searchQuery, tasks]);
+  }, [risks, userFilter, searchQuery, tasks, selectedProjectId]);
 
   const pendingTasks = tasks.filter(t => t.status !== TaskStatus.RESOLVED)
     .sort((a, b) => (a.endDate || '').localeCompare(b.endDate || ''));
@@ -1014,6 +1027,9 @@ const App: React.FC = () => {
           onUserFilterChange={setUserFilter}
           users={users}
           unreadCount={alerts.filter(a => !a.read).length}
+          projectFilter={selectedProjectId}
+          onProjectFilterChange={setSelectedProjectId}
+          projects={projects}
         >
 
 
@@ -1403,15 +1419,19 @@ const App: React.FC = () => {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {projects.map(project => (
-                  <div key={project.id} className="glass-card p-8 flex flex-col group relative overflow-hidden">
+                  <div
+                    key={project.id}
+                    onClick={() => handleProjectClick(project.id)}
+                    className="glass-card p-8 flex flex-col group relative overflow-hidden cursor-pointer hover:border-blue-500/50 transition-all active:scale-[0.98]"
+                  >
                     <div className={`absolute top-0 right-0 w-24 h-24 ${project.color || 'bg-blue-500'} opacity-5 blur-2xl -mr-8 -mt-8`} />
                     <div className="flex justify-between items-start mb-6 relative z-10">
                       <div className={`p-4 rounded-2xl shadow-xl ${project.color || 'bg-blue-500'} ${(project.color || 'bg-blue-500').replace('bg-', 'shadow-').replace('500', '500/20')}`}>
                         <Folder className="w-8 h-8 text-white" />
                       </div>
                       <div className="flex gap-2">
-                        <button onClick={() => handleOpenProjectModal(project)} className="p-2 hover:bg-slate-50 rounded-xl text-slate-400 hover:text-blue-600 transition-all"><Edit2 size={16} /></button>
-                        <button onClick={() => handleDeleteProject(project.id)} className="p-2 hover:bg-red-50 rounded-xl text-slate-400 hover:text-red-500 transition-all"><Trash2 size={16} /></button>
+                        <button onClick={(e) => { e.stopPropagation(); handleOpenProjectModal(project); }} className="p-2 hover:bg-slate-50 rounded-xl text-slate-400 hover:text-blue-600 transition-all"><Edit2 size={16} /></button>
+                        <button onClick={(e) => { e.stopPropagation(); handleDeleteProject(project.id); }} className="p-2 hover:bg-red-50 rounded-xl text-slate-400 hover:text-red-500 transition-all"><Trash2 size={16} /></button>
                       </div>
                     </div>
                     <h3 className="text-xl font-black text-slate-900 mb-2 truncate">{project.name}</h3>

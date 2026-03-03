@@ -31,6 +31,9 @@ interface LayoutProps {
     onUserFilterChange?: (userId: string | null) => void;
     users?: User[];
     unreadCount?: number;
+    projectFilter?: string | null;
+    onProjectFilterChange?: (projectId: string | null) => void;
+    projects?: { id: string, name: string }[];
 }
 
 const Layout: React.FC<LayoutProps> = ({
@@ -43,7 +46,10 @@ const Layout: React.FC<LayoutProps> = ({
     userFilter,
     onUserFilterChange,
     users = [],
-    unreadCount = 0
+    unreadCount = 0,
+    projectFilter,
+    onProjectFilterChange,
+    projects = []
 }) => {
     const navItems = [
         { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -120,6 +126,23 @@ const Layout: React.FC<LayoutProps> = ({
                     </div>
 
                     <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-end">
+                        {/* Project Filter Dropdown */}
+                        {projects && projects.length > 0 && onProjectFilterChange && (
+                            <div className="flex items-center bg-slate-800/50 rounded-xl px-3 py-2 border border-slate-700/50">
+                                <span className="text-xs font-bold text-slate-500 mr-2 uppercase tracking-wider hidden sm:inline">Projeto:</span>
+                                <select
+                                    value={projectFilter || ''}
+                                    onChange={(e) => onProjectFilterChange(e.target.value || null)}
+                                    className="bg-transparent text-sm font-bold text-slate-200 outline-none cursor-pointer border-none focus:ring-0 max-w-[120px] sm:max-w-none"
+                                >
+                                    <option value="" className="bg-slate-900 text-slate-400">Todos Projetos</option>
+                                    {projects.map(p => (
+                                        <option key={p.id} value={p.id} className="bg-slate-900 text-white">{p.name}</option>
+                                    ))}
+                                </select>
+                            </div>
+                        )}
+
                         {/* User Filter Dropdown */}
                         {users && users.length > 0 && onUserFilterChange && (
                             <div className="flex items-center bg-slate-800/50 rounded-xl px-3 py-2 border border-slate-700/50">
